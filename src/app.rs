@@ -50,7 +50,7 @@ macro_rules! icons {
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
         let own = icons!(
-            path, "beat", "check", "chevron-down", "chevron-right", "close", "copy", "export", "file", "folder", "keyboard", "knobs", "library", "loud", "metronome", "minus",
+            path, "beat", "check", "chevron-down", "chevron-right", "close", "copy", "export", "file", "folder", "keyboard", "knobs", "library", "loud", "lyre", "lyre-strings", "metronome", "minus",
             "mix", "moon", "mute", "note", "palette", "play", "plus", "record", "redo", "repeat", "save", "search", "settings", "solo", "song", "stop", "sun", "system", "trash",
             "undo", "win-close", "win-max", "win-min"
         );
@@ -1237,7 +1237,7 @@ impl Euterpe {
             .rounded(px(9.))
             .cursor_pointer()
             .hover(|s| s.bg(rgb(ui().field)))
-            .child(mark(22.))
+            .child(mark(26.))
             .child(div().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).child(self.project.name.clone()))
             .when(self.dirty, |d| d.child(div().flex_none().size(px(6.)).rounded_full().bg(rgb(ui().accent))))
             .child(icon("chevron-down", 13., ui().muted))

@@ -173,16 +173,12 @@ pub fn small_notes(notes: &[Note], len: u32, area: Bounds<Pixels>, color: Rgba, 
     }
 }
 
-/// The mark: steps that build an E, one of them picked.
+/// The mark: a lyre whose strings stand like the bars of a meter.
 pub fn mark(size: f32) -> impl IntoElement {
-    let cell = size * 0.28;
-    div().relative().size(px(size)).flex_none().children((0..9).filter(|i| *i != 5).map(move |i| {
-        div()
-            .absolute()
-            .left(px((i % 3) as f32 * size * 0.36))
-            .top(px((i / 3) as f32 * size * 0.36))
-            .size(px(cell))
-            .rounded(px(cell * 0.29))
-            .bg(rgb(if i == 4 { ui().ink } else { ui().accent }))
-    }))
+    div()
+        .relative()
+        .size(px(size))
+        .flex_none()
+        .child(icon("lyre", size, ui().ink).absolute().inset_0())
+        .child(icon("lyre-strings", size, ui().accent).absolute().inset_0())
 }
