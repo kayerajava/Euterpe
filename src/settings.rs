@@ -50,6 +50,16 @@ impl Settings {
         self.save();
     }
 
+    /// Something that is off until the user turns it on.
+    pub fn flag(&self, name: &str) -> bool {
+        self.0[name].as_bool().unwrap_or(false)
+    }
+
+    pub fn flip(&mut self, name: &str) {
+        self.0[name] = json!(!self.flag(name));
+        self.save();
+    }
+
     pub fn recent(&self) -> Vec<PathBuf> {
         self.0["recent"].as_array().into_iter().flatten().filter_map(|p| p.as_str().map(PathBuf::from)).collect()
     }

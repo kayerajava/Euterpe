@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
-use std::time::{Duration, Instant};
+use std::sync::mpsc::Sender;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use euterpe_engine::*;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
@@ -19,6 +20,7 @@ use gpui_kit::component::{Theme as KitTheme, ThemeConfig};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use crate::discord::{self, Activity};
 use crate::settings::{self, Settings};
 use crate::themes::{self, ui};
 use library::Library;
@@ -32,6 +34,10 @@ const HEADS: f32 = 232.;
 const UNDO: usize = 200;
 /// How often unsaved work is kept aside.
 const KEEP: Duration = Duration::from_secs(20);
+/// After this long without playing or a change, Discord shows nothing.
+const IDLE: Duration = Duration::from_secs(600);
+const ON_DISCORD: &str = "discord";
+const SONG_ON_DISCORD: &str = "discord_song";
 
 actions!(euterpe, [New, Open, Save, SaveAs, Export, Undo, Redo, Copy, Cut, Paste, Duplicate, SelectAll, Delete, ShowBeat, ShowNotes, ShowSong, ShowMix,
     TogglePanel, ToggleLibrary, Sharp, Flat, OctaveUp, OctaveDown]);
@@ -132,6 +138,8 @@ enum Drag {
 /// What a menu entry does.
 #[derive(Clone, Debug)]
 enum Act {
+    /// Turns a setting on or off.
+    Flip(&'static str),
     New,
     Open,
     OpenPath(PathBuf),
@@ -226,6 +234,10 @@ pub struct Euterpe {
     said: Option<(SharedString, Instant)>,
     export: Option<Arc<AtomicU32>>,
     settings: Settings,
+    /// What Discord was told last, and the way to it once it is needed.
+    discord: Option<Sender<Option<Activity>>>,
+    told: Option<Activity>,
+    since: u64,
     focus: FocusHandle,
     _watch: Subscription,
 }
@@ -265,6 +277,9 @@ impl Euterpe {
             said: None,
             export: None,
             settings: Settings::load(),
+            discord: None,
+            told: None,
+            since: SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |t| t.as_secs()),
             focus: cx.focus_handle(),
             project,
             _watch: look,
@@ -287,7 +302,10 @@ impl Euterpe {
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(KEEP).await;
-                let Ok(work) = this.update(cx, |this, _| this.dirty.then(|| this.project.clone())) else { break };
+                let Ok(work) = this.update(cx, |this, _| {
+                    this.tell_discord();
+                    this.dirty.then(|| this.project.clone())
+                }) else { break };
                 if let (Some(project), Some(path)) = (work, aside()) {
                     cx.background_executor().spawn(async move { settings::write_safely(&path, &project.write()).ok() }).await;
                 }
@@ -962,6 +980,10 @@ impl Euterpe {
             Act::Swing(swing) => self.edit(cx, |p| p.swing = swing),
             Act::Snap(snap) => self.roll.snap = snap,
             Act::Stamp(stamp) => self.roll.stamp = stamp,
+            Act::Flip(name) => {
+                self.settings.flip(name);
+                self.tell_discord();
+            }
             Act::Theme(name) => {
                 self.settings.set_theme(name);
                 self.apply_theme(window, cx);
@@ -982,6 +1004,26 @@ impl Euterpe {
         self.pick_pattern(id, cx);
     }
 
+    /// Passes a change on to Discord, if the user wants that.
+    fn tell_discord(&mut self) {
+        let away = !self.studio.meters.playing() && self.awake.elapsed() > IDLE;
+        let want = (self.settings.flag(ON_DISCORD) && !away).then(|| Activity {
+            about: match self.view {
+                View::Beat => "Making a beat",
+                View::Notes => "Writing notes",
+                View::Song => "Arranging a song",
+                View::Mix => "Mixing a song",
+            }
+            .into(),
+            song: self.settings.flag(SONG_ON_DISCORD).then(|| self.project.name.clone()),
+            since: self.since,
+        });
+        if want != self.told {
+            self.told = want.clone();
+            self.discord.get_or_insert_with(discord::start).send(want).ok();
+        }
+    }
+
     fn file_menu(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         let mut all = vec![
             Entry::Do("New project".into(), "Ctrl N", false, Act::New),
@@ -997,6 +1039,11 @@ impl Euterpe {
         if !recent.is_empty() {
             all.extend([Entry::Line, Entry::Title("Recent")]);
             all.extend(recent.into_iter().map(|p| Entry::Do(p.file_stem().unwrap_or_default().to_string_lossy().into_owned().into(), "", false, Act::OpenPath(p))));
+        }
+        let on = self.settings.flag(ON_DISCORD);
+        all.extend([Entry::Line, Entry::Title("Discord"), Entry::Do("Show on my profile".into(), "", on, Act::Flip(ON_DISCORD))]);
+        if on {
+            all.push(Entry::Do("With the name of the song".into(), "", self.settings.flag(SONG_ON_DISCORD), Act::Flip(SONG_ON_DISCORD)));
         }
         self.open_menu(at, all, cx);
     }

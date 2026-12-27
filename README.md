@@ -16,6 +16,7 @@ It opens with a demo song, so press Space and listen first.
 - **Your own sounds.** Drop a WAV, MP3, FLAC, OGG or SF2 file on the window.
 - **Recording.** Play on the computer keyboard and the notes land in the pattern.
 - **Themes.** It follows the light or dark mode of Windows, or you pick one of six themes.
+- **Discord.** It can show on your profile that you are making music. This is off until you turn it on in the menu of the song, and the name of the song is a separate option.
 
 There are no VST plugins, no MIDI devices and no recording from a microphone yet.
 
@@ -62,3 +63,5 @@ Settings are in `%APPDATA%\Euterpe`. Unsaved work is kept there too and comes ba
 Euterpe is under the [MIT License](LICENSE). The music you make with it is yours.
 
 The font is [Inter](https://github.com/rsms/inter), under the [SIL Open Font License](assets/fonts/OFL.txt). The icons are from the [Solar icon set](https://www.figma.com/community/file/1166831539721848736) by 480 Design, licensed under CC BY 4.0, some of them changed.
+
+Euterpe is not affiliated with Discord.
