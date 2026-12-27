@@ -1,0 +1,20 @@
+[
+  { "name": "Euterpe Light", "mode": "light", "colors": {
+    "desk": "#F1EAEF", "paper": "#FFFFFF", "slot": "#F6F1F5", "field": "#E6DCE4", "tint": "#EFDDEB",
+    "ink": "#210F37", "muted": "#685870", "faint": "#B9ABBB", "accent": "#7C2C74", "red": "#BE2A3A" } },
+  { "name": "Euterpe Dark", "mode": "dark", "colors": {
+    "desk": "#150B20", "paper": "#1E1230", "slot": "#28193C", "field": "#35244B", "tint": "#4B2F55",
+    "ink": "#F6EEF4", "muted": "#B5A4BE", "faint": "#6E5C7E", "accent": "#DCA06D", "red": "#FF8088" } },
+  { "name": "Plain", "mode": "light", "colors": {
+    "desk": "#EDEDEE", "paper": "#FFFFFF", "slot": "#F5F5F6", "field": "#DFDFE2", "tint": "#DCE7FB",
+    "ink": "#17181A", "muted": "#5C5F66", "faint": "#ABAEB5", "accent": "#1F5FD0", "red": "#C0262D" } },
+  { "name": "Linen", "mode": "light", "colors": {
+    "desk": "#EFE9DC", "paper": "#FFFDF8", "slot": "#F7F2E7", "field": "#E3DAC7", "tint": "#F4DFCB",
+    "ink": "#2A2115", "muted": "#675A44", "faint": "#B3A78F", "accent": "#A5481C", "red": "#B3261E" } },
+  { "name": "Graphite", "mode": "dark", "colors": {
+    "desk": "#131315", "paper": "#1C1C1F", "slot": "#26262A", "field": "#333338", "tint": "#2C4260",
+    "ink": "#EEEEF0", "muted": "#A4A4AC", "faint": "#606068", "accent": "#7FB2FF", "red": "#FF8080" } },
+  { "name": "Grove", "mode": "dark", "colors": {
+    "desk": "#0F1711", "paper": "#17211A", "slot": "#1F2C23", "field": "#2B3C30", "tint": "#35502F",
+    "ink": "#EDF4EA", "muted": "#A0B3A2", "faint": "#5A6E5E", "accent": "#A9CC7F", "red": "#FF8A80" } }
+]

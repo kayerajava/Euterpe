@@ -1,0 +1,41 @@
+[workspace]
+members = ["engine"]
+
+[package]
+name = "euterpe"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "A simple music studio: beats, notes, songs and a mixer, with 55 built-in instruments."
+repository = "https://github.com/kayerajava/Euterpe"
+
+[dependencies]
+euterpe-engine = { path = "engine" }
+gpui-kit = "1.1"
+serde_json = "1"
+
+[build-dependencies]
+embed-resource = "3"
+
+[features]
+# Lets tests drive a window that never appears on the screen.
+driver = ["gpui-kit/driver"]
+
+# Debug info for the whole GPUI tree costs gigabytes of disk.
+[profile.dev]
+opt-level = 1
+debug = 0
+incremental = false
+
+[profile.dev.package."*"]
+opt-level = 1
+
+# Sound has to be ready in time, also while developing.
+[profile.dev.package.euterpe-engine]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
