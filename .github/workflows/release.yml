@@ -1,0 +1,89 @@
+name: Release
+
+# A new version in Cargo.toml on master becomes a release. Other pushes stop
+# after the first job, which takes seconds.
+on:
+  push:
+    branches: [master]
+    paths: [Cargo.toml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.look.outputs.tag }}
+      new: ${{ steps.look.outputs.new }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null 2>&1; then new=false; else new=true; fi
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          echo "$tag, new: $new"
+
+  test:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo test --workspace --release --locked
+
+  setup:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo build --release --locked
+      - name: Make the setup
+        shell: pwsh
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DVersion=$($env:TAG.Substring(1))" setup\euterpe.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Item target\release\euterpe.exe, target\setup\*.exe | Format-Table Name, Length
+      - name: Try the setup
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\Euterpe"
+          $links = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Euterpe.lnk"
+          $files = "HKCU:\Software\Classes\Euterpe.Song\shell\open\command"
+          $quiet = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          Start-Process (Get-Item target\setup\*.exe) $quiet -Wait
+          foreach ($it in "$dir\Euterpe.exe", $links, $files) { if (-not (Test-Path $it)) { throw "The setup did not make $it" } }
+          Start-Process "$dir\unins000.exe" $quiet -Wait
+          Start-Sleep 5
+          foreach ($it in "$dir\Euterpe.exe", $links, $files) { if (Test-Path $it) { throw "Removing it left $it" } }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: target/setup/*.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [version, test, setup]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: gh release create "$TAG" ./*.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Euterpe $TAG" --generate-notes

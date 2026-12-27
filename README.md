@@ -19,6 +19,12 @@ It opens with a demo song, so press Space and listen first.
 
 There are no VST plugins, no MIDI devices and no recording from a microphone yet.
 
+## Install
+
+Get `Euterpe-<version>-setup.exe` from the [latest release](https://github.com/kayerajava/Euterpe/releases/latest) and run it. It installs for your user only and needs no administrator. You can remove it in the Windows settings like any other program.
+
+The setup is not signed yet, so Windows may warn you. Choose **More info** and then **Run anyway**.
+
 ## Shortcuts
 
 | Keys | Action |
@@ -46,6 +52,8 @@ cargo run --release
 ```
 
 `engine` holds everything that makes sound and knows nothing about the window. `src` is the window, made with [GPUI](https://www.gpui.rs). `cargo test --workspace` runs the tests, which check among other things that every instrument is in tune.
+
+A new version in `Cargo.toml` on `master` becomes a release: GitHub runs the tests, builds the setup, tries it and publishes it.
 
 Settings are in `%APPDATA%\Euterpe`. Unsaved work is kept there too and comes back after a crash.
 
